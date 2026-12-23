@@ -57,12 +57,31 @@ h2{font-size:24px;margin:0}small{font:13px Arial;color:var(--muted);margin-left:
 .previewTools .row{gap:10px}.previewTools small{margin:8px 0 0;line-height:1.6}
 #tabs button{padding-inline:13px}
 @media(max-width:760px){#grid.textOnly{grid-template-columns:1fr}}
+#detail .expand{display:block;width:100%;cursor:zoom-in;color:var(--gold);font-size:13px}
+#detail .expand img{display:block;margin:12px auto 6px}
+#viewer[open]{display:flex;flex-direction:column;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;border:none;border-radius:0;background:#070b11fa;color:#fff}
+#viewer .tools{padding:10px 16px;background:#111720;border-bottom:1px solid var(--line);gap:8px}
+#viewer strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewer output{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;color:var(--gold)}
+#viewer button{min-width:38px;height:38px;background:#202936;border-radius:10px;font-size:20px}
+#viewer #fit{font-size:14px;padding:0 12px}
+#stage{flex:1;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain;touch-action:none;user-select:none}
+#stage img{flex:none;max-height:none;max-width:none;margin:auto;cursor:zoom-in;touch-action:none}
+#stage.zoomed img{cursor:grab}#stage.zoomed:active img{cursor:grabbing}
+html:has(#viewer[open]){overflow:hidden}
+@media(max-width:620px){#viewer strong{display:none}#viewer .tools{justify-content:space-between;padding:10px 8px;gap:3px}}
 </style>
 <header><div class="wrap row between"><button class="brand row" onclick="page(0)"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12"/><path d="M16 0L19 13 32 16 19 19 16 32 13 19 0 16 13 13Z" fill="currentColor"/><path d="M6 6L26 26M6 26L26 6"/></svg>Art Studio</button><nav><button onclick="page(0)">灵感画廊</button><button onclick="page(1)">提示词工坊</button><button onclick="page(2)">创作手册</button></nav><button class="btn" id="fav" onclick="page(3)"></button></div></header>
 <main class="wrap"><section id="library"><div id="hero"></div>
 <div class="row between"><h2 id="heading"></h2><label class="field row"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg><input type="search" id="query" placeholder="搜索画风、场景、提示词…" aria-label="搜索"></label></div>
 <div class="tabs" id="tabs"></div><div class="filters"><select aria-label="按使用方式筛选" id="how" onchange="render(true)"><option>全部用法</option><option>直接使用</option><option>需要参考图</option><option>多图参考</option><option>需要填参</option><option>可选参数</option><option>视频模板</option></select><span>选择卡片查看上传要求、修改参数、复制中文</span></div><div id="pendingInfo" hidden></div><div id="grid"></div><div id="more"></div></section>
-<section id="extra" hidden></section></main><dialog id="detail"></dialog><div id="toast" hidden></div>
+<section id="extra" hidden></section></main><dialog id="detail"></dialog>
+<dialog id="viewer" aria-label="大图预览">
+ <div class="row tools"><strong id="pictureTitle"></strong>
+ <button id="smaller" aria-label="缩小">−</button><output id="scale"></output><button id="larger" aria-label="放大">＋</button>
+ <button id="fit">适应屏幕</button><button id="exitViewer" autofocus aria-label="关闭大图">✕</button></div>
+ <div id="stage"><img id="largeImage" alt="" draggable="false"></div>
+</dialog><div id="toast" hidden></div>
 <script>
 const data=/*DATA*/[], $=id=>document.getElementById(id), esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>', heart=icon('M12 21L3 12C-3 4 7 0 12 7C17 0 27 4 21 12Z'),arrow=icon('M4 12H20M14 6L20 12 14 18')
@@ -271,7 +290,90 @@ async function setPreview(i,file,box){
  render()
  toast(file?'预览已保存，已加入画廊':'已移回待补图')
 }
+const viewer=$('viewer'),stage=$('stage'),photo=$('largeImage')
+let zoom=1,baseWidth=0,baseHeight=0,startPoint=null
+const pointers=new Map()
+function resizePicture(next=1,x=stage.clientWidth/2,y=stage.clientHeight/2){
+ const left=(stage.scrollLeft+x-Math.max(0,(stage.clientWidth-baseWidth*zoom)/2))/(baseWidth*zoom)
+ const top=(stage.scrollTop+y-Math.max(0,(stage.clientHeight-baseHeight*zoom)/2))/(baseHeight*zoom)
+ zoom=Math.min(10,Math.max(1,next))
+ photo.style.width=baseWidth*zoom+'px'
+ photo.style.height=baseHeight*zoom+'px'
+ stage.scrollLeft=left*baseWidth*zoom-x
+ stage.scrollTop=top*baseHeight*zoom-y
+ stage.classList.toggle('zoomed',zoom>1)
+ $('scale').textContent=Math.round(zoom*100)+'%'
+}
+function fitPicture(){
+ if(!viewer.open||!photo.naturalWidth)return
+ const ratio=Math.min((stage.clientWidth-16)/photo.naturalWidth,(stage.clientHeight-16)/photo.naturalHeight)
+ baseWidth=photo.naturalWidth*ratio;baseHeight=photo.naturalHeight*ratio
+ resizePicture()
+}
+function expandPicture(r){
+ $('pictureTitle').textContent=photo.alt=r.title
+ viewer.showModal()
+ photo.onload=fitPicture
+ photo.src=r.img
+ if(photo.complete)fitPicture()
+}
+$('exitViewer').onclick=()=>viewer.close()
+$('fit').onclick=fitPicture
+$('larger').onclick=()=>resizePicture(zoom*1.5)
+$('smaller').onclick=()=>resizePicture(zoom/1.5)
+window.addEventListener('resize',fitPicture)
+viewer.onclose=()=>{pointers.clear();startPoint=null;photo.removeAttribute('src')}
+viewer.onkeydown=e=>{
+ if(['+','=','-','0'].includes(e.key)){e.preventDefault();resizePicture(e.key==='0'?1:zoom*(e.key==='-'?1/1.5:1.5))}
+}
+stage.addEventListener('wheel',e=>{
+ e.preventDefault()
+ const box=stage.getBoundingClientRect()
+ resizePicture(zoom*Math.exp(Math.max(-.4,Math.min(.4,-e.deltaY*.002))),e.clientX-box.left,e.clientY-box.top)
+},{passive:false})
+function distance(){
+ const [a,b]=pointers.values()
+ return Math.hypot(a.x-b.x,a.y-b.y)
+}
+stage.onpointerdown=e=>{
+ if(e.button!==0)return
+ stage.setPointerCapture(e.pointerId)
+ const point={x:e.clientX,y:e.clientY}
+ pointers.set(e.pointerId,point)
+ startPoint=pointers.size===1?{...point,blank:e.target===stage}:null
+}
+stage.onpointermove=e=>{
+ const old=pointers.get(e.pointerId)
+ if(!old)return
+ const span=pointers.size===2?distance():0
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+ if(span){
+  const [a,b]=pointers.values(),box=stage.getBoundingClientRect()
+  resizePicture(zoom*distance()/span,(a.x+b.x)/2-box.left,(a.y+b.y)/2-box.top)
+ }else{
+  if(startPoint&&Math.hypot(e.clientX-startPoint.x,e.clientY-startPoint.y)>4)startPoint=null
+  stage.scrollLeft+=old.x-e.clientX;stage.scrollTop+=old.y-e.clientY
+ }
+}
+stage.onpointercancel=e=>{pointers.delete(e.pointerId);startPoint=null}
+stage.onpointerup=e=>{
+ pointers.delete(e.pointerId)
+ if(startPoint){
+  const box=stage.getBoundingClientRect()
+  if(startPoint.blank)viewer.close()
+  else resizePicture(zoom>1?1:2.5,e.clientX-box.left,e.clientY-box.top)
+ }
+ startPoint=null
+}
 function previewTools(i){
+ const thumb=$('detail').querySelector('img')
+ if(thumb){
+  const button=document.createElement('button')
+  button.className='expand'
+  button.onclick=()=>expandPicture(data[i])
+  thumb.replaceWith(button)
+  button.append(thumb,'点击查看大图')
+ }
  const r=data[i]
  if(!pending(r)&&!r.personal)return
  const box=document.createElement('div')
