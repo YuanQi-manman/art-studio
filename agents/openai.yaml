@@ -1,0 +1,4 @@
+interface:
+  display_name: "绘图工作室"
+  short_description: "从参考图提取画风，检索本地案例，用内置生图制作一致的系列画面"
+  default_prompt: "用 $art-studio 参考我提供的图片，为新镜头生成一张样图。"

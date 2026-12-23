@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+.env*
+private/
+*.local.json
+*.png
+*.jpg
+*.mp4
+*.m4a
