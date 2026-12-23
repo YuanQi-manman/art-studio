@@ -16,9 +16,15 @@
 
 [画风记录表](references/style.md) 可复制到每个项目，记录参考图分工和镜头变化。[交付检查](references/production.md) 涵盖视频、海报和游戏素材。
 
+## 素材与署名
+
+线上版包含 6 条原创示例和 288 条社区提示词。272 条有预览，另有 22 条可在「待补图」中查阅。可按作者和许可搜索。详情页可查看原始内容、来源与许可，中文或英文整理稿可能含机译或节选。
+
+[素材来源和许可](CREDITS.md) · [逐条来源数据](references/community.json) · [反馈署名或申请移除](https://github.com/YuanQi-manman/art-studio/issues)
+
 ## 离线画廊
 
-下载完整项目并解压，保留 assets 文件夹。双击 index.html 可检索六条示例、在当前浏览器收藏、拼装并复制提示词。六张 SVG 为配套构图示意图。网页本身不调用生图服务。更改 gallery.html 或示例数据后，运行 `python scripts/gallery.py` 更新入口。个人版可用 --studio 指定原工作室根目录、--sail 指定封面文件。个人版引用本机文件，请勿将其提交到公开仓库。
+下载完整项目并解压，保留 assets 文件夹。双击 index.html 可检索 294 条提示词、在当前浏览器收藏、拼装并复制提示词。六张 SVG 为配套构图示意图。网页本身不调用生图服务。更改 gallery.html 或示例数据后，运行 `python scripts/gallery.py` 更新入口。个人版可用 --studio 指定原工作室根目录、--sail 指定封面文件。个人版引用本机文件，请勿将其提交到公开仓库。
 
 ## 安装
 

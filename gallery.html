@@ -189,11 +189,11 @@ function goTab(n){
 function render(reset=false){
  if(reset)limit=24
  $('fav').innerHTML=heart+' 我的收藏 '+saved.size
- $('tabs').innerHTML=[0,9,1,10,2,3,4,5,6,7,8].map(i=>[names[i],i]).map(([s,i])=>data.length===6&&[1,2,5,7,8,9].includes(i)?'':`<button class="${tab===i?'on':''}" onclick="goTab(${i})">${s}${i===10?" "+data.filter(r=>pending(r)&&(view!==3||saved.has(r.id))).length:""}</button>`).join('')
+ $('tabs').innerHTML=[0,9,1,10,2,3,4,5,6,7,8].map(i=>[names[i],i]).map(([s,i])=>((i===1&&!data.some(r=>r.img&&!r.zh))||(i===8&&!data.some(resource))||(i===9&&!data.some(r=>r.previewSource)))?'':`<button class="${tab===i?'on':''}" onclick="goTab(${i})">${s}${i===10?" "+data.filter(r=>pending(r)&&(view!==3||saved.has(r.id))).length:""}</button>`).join('')
  let q=$('query').value.toLowerCase().trim().split(/\s+/)
- let order=data.map((r,i)=>i);if(data.length>20&&!q[0]&&view===0&&tab<2)order.splice(0,7,0,3,4,5,1,6,2);let hits=order.filter(i=>{
+ let order=data.map((r,i)=>i);if(data.some(r=>r.license)&&!q[0]&&view===0&&tab===0){const lead=['sea','p409','c-poster-01','pixel','c-portrait-01','p412','ink','p451','dial','poster','tower'];order.sort((a,b)=>(lead.includes(data[a].id)?lead.indexOf(data[a].id):99)-(lead.includes(data[b].id)?lead.indexOf(data[b].id):99))}else if(data.length>20&&!q[0]&&view===0&&tab<2)order.splice(0,7,0,3,4,5,1,6,2);let hits=order.filter(i=>{
  let r=data[i],t=r.title+' '+r.tags+(i<3?' 风景':'')
- return useMatch(r)&&(view!==3||saved.has(r.id))&&inSection(r)&&q.every(x=>(t+' '+r.body+' '+(r.zh||'')+' '+(r.en||'')+' '+r.id).toLowerCase().includes(x))})
+ return useMatch(r)&&(view!==3||saved.has(r.id))&&inSection(r)&&q.every(x=>(t+' '+r.body+' '+(r.author||'')+' '+(r.license||'')+' '+(r.zh||'')+' '+(r.en||'')+' '+r.id).toLowerCase().includes(x))})
  $('heading').innerHTML=(tab===10?'待补图':tab===8?'资源索引':view===3?'我的收藏':'灵感画廊')+'<small>'+hits.length+'</small>'
  const info=$('pendingInfo')
  const unseen=tab===0&&view===0&&q[0]?data.filter(r=>pending(r)&&useMatch(r)&&q.every(x=>[r.title,r.tags,r.body,r.zh,r.en,r.id].join(' ').toLowerCase().includes(x))).length:0
@@ -301,11 +301,17 @@ function openItem(i){
  '<div class="row" id="actions"><button class="btn primary" id="copyZh">复制中文提示词</button><button class="btn" id="copyOther"></button><button class="btn" id="bring">带入工坊</button><button class="btn" id="likeBtn">'+(saved.has(r.id)?'取消收藏':'收藏')+'</button></div>'
  $('close').onclick=()=>d.close()
  for(let b of d.querySelectorAll('[data-lang]'))b.onclick=()=>switchTo(b.dataset.lang)
- for(let [url,label] of [[r.url,'查看来源 ↗'],[r.previewSource,'图片来源 ↗']]){
+ if(r.license){
+  const credit=document.createElement('small')
+  credit.style.width='100%'
+  credit.textContent=[r.author,r.originRepo,r.copyright,r.license,'含翻译、格式整理与使用说明',r.imageCredit?'配图来自 '+r.imageCredit:''].filter(Boolean).join(' · ')
+  $('sources').append(credit)
+ }
+ for(let [url,label] of [[r.url,'查看来源 ↗'],[r.via,'收录项目 ↗'],[r.previewSource,'图片来源 ↗'],[r.license?'https://github.com/YuanQi-manman/art-studio/blob/main/CREDITS.md':'','许可说明 ↗']]){
   if(!/^https?:\/\//i.test(url))continue
   let a=document.createElement('a');a.href=url;a.textContent=label;a.target='_blank';a.rel='noopener noreferrer';$('sources').append(a)
  }
- if(r.related)$('sources').append('同案例译写版 · '+r.related)
+ if(!r.license&&data.some(x=>x.license))$('sources').append('Art Studio 原创示例 · SVG 构图示意图');if(r.related)$('sources').append('同案例译写版 · '+r.related)
  $('likeBtn').onclick=()=>like(i)
  $('copyZh').onclick=()=>copyText(filled('zh'))
  $('copyOther').onclick=()=>copyText(filled(language==='body'?'body':'en'))

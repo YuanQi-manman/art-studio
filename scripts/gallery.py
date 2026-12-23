@@ -77,6 +77,8 @@ for r in rows:
         if args.studio and r['id']=='tower':
             en='Fine gold astrolabe lines, a golden moon rising from mist at right and an ochre sail crossing the reflection. Short strokes on the water and layers of distant mountains, left side dark.'
         r.update(zh=r['body'],en=en,mode='',ref=0,tip='无需上传参考图。')
+if not args.studio:
+    rows.extend(json.loads((root/'references/community.json').read_text(encoding='utf8')))
 data = json.dumps(rows,ensure_ascii=False).replace('<',r'\u003c')
 out.write_text((root/'gallery.html').read_text(encoding='utf-8-sig').replace('/*DATA*/[]',data), encoding='utf8')
 print(out, len(rows))
